@@ -52,6 +52,36 @@ is inserted. A normal Vue component is not compiled when it is inserted via
 `v-html`; use a Vue custom element adapter when the component needs Vue
 lifecycle or interactivity.
 
+### Custom element host data
+
+Component metadata is serialized on the rendered custom-element host, usually
+as `data-ai-component-data`. A component must distinguish between these two
+cases:
+
+- a component that is itself created with Vue's `defineCustomElement` may use
+  `useHost()` to access its host element;
+- a normal Vue child component must not call `useHost()`. Vue will warn because
+  the child is not a custom-element root. It should receive structured data via
+  props, or read forwarded attributes through `useAttrs()` when
+  `inheritAttrs: false` is used.
+
+When a component can run in both contexts, use the component instance's custom
+element reference only as an optional fallback and always prefer props or
+forwarded attributes:
+
+```js
+import { getCurrentInstance, useAttrs } from 'vue';
+
+const attrs = useAttrs();
+const host = getCurrentInstance()?.ce || null;
+const serializedData = attrs['data-ai-component-data']
+    || host?.getAttribute('data-ai-component-data');
+```
+
+Nested components should receive their data explicitly through props whenever
+possible. This keeps them usable in ordinary Vue trees and avoids coupling a
+child component to the custom-element lifecycle.
+
 The built-in `headline` definition accepts `text` and an optional `type`. The
 type must be one of `h1` through `h6`; missing or invalid values fall back to
 `h2`.
