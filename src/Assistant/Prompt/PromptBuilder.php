@@ -189,8 +189,10 @@ final class PromptBuilder
         ));
 
         // Forward response-language and accessibility options only to steps
-        // that produce user-facing or final answer content. intent selectors must not receive these instructions.
+        // that produce user-facing or final answer content.
+        // query optimizers must also receive these instructions.
         if (in_array($step->getType(), [
+            AssistantPipelineProcessorType::QueryOptimizer,
             AssistantPipelineProcessorType::AnswerGenerator,
             AssistantPipelineProcessorType::QualityGate,
         ], true)) {
