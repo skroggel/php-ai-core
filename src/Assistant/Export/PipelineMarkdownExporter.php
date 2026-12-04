@@ -31,6 +31,7 @@ use Madj2k\AiCore\Assistant\Context\Request\History;
 use Madj2k\AiCore\Assistant\Context\Request\Request;
 use Madj2k\AiCore\Assistant\Context\Retrieval\RetrievalResult;
 use Madj2k\AiCore\Assistant\Context\Trace\ProcessingTrace;
+use Madj2k\AiCore\Assistant\DTO\ChatOptions;
 use Madj2k\AiCore\Assistant\Enum\AssistantPipelineProcessorType;
 use Madj2k\AiCore\Assistant\Presentation\UIComponents\Definition;
 use Madj2k\AiCore\Assistant\Presentation\Rules\PresentationRule;
@@ -90,9 +91,15 @@ final class PipelineMarkdownExporter
      * @param AssistantConfigurationInterface $assistant Assistant configuration.
      * @param array<int,Definition> $uiComponents Effective UI component definitions.
      * @param array<int,PresentationRule> $presentationRules Reusable presentation rule definitions.
+     * @param string $language Optional response language for the export.
      * @return string Markdown export.
      */
-    public function export(AssistantConfigurationInterface $assistant, array $uiComponents = [], array $presentationRules = []): string
+    public function export(
+        AssistantConfigurationInterface $assistant,
+        array $uiComponents = [],
+        array $presentationRules = [],
+        string $language = '',
+    ): string
     {
         $lines = [
             '> You are reviewing the configuration of an AI assistant pipeline.',
@@ -193,7 +200,7 @@ final class PipelineMarkdownExporter
             $lines[] = '- Failure strategy: `' . $step->getFailureStrategy()->value . '`';
             $lines[] = '';
             if ($step->isLlmStep()) {
-                $messages = $this->buildExportMessages($assistant, $step);
+                $messages = $this->buildExportMessages($assistant, $step, $language);
                 $lines[] = '#### Effective System Prompt';
                 $lines[] = '';
                 $this->appendTextBlock($lines, $messages[0]['content']);
@@ -287,11 +294,13 @@ final class PipelineMarkdownExporter
      *
      * @param \Madj2k\AiCore\Assistant\Configuration\AssistantConfigurationInterface $assistant Assistant configuration.
      * @param \Madj2k\AiCore\Assistant\Configuration\PipelineStepConfigurationInterface $step Pipeline step.
+     * @param string $language Optional response language for the export.
      * @return array<int,array{role:string,content:string}> Prompt messages.
      */
     private function buildExportMessages(
         AssistantConfigurationInterface $assistant,
         PipelineStepConfigurationInterface $step,
+        string $language = '',
     ): array {
         $context = new Context(
             new AssistantContext(
@@ -305,7 +314,10 @@ final class PipelineMarkdownExporter
                 $assistant->getRetrievalRules(),
                 $assistant->getOutputRules(),
             ),
-            new Request(''),
+            new Request(
+                // The glossary resolver uses the normalized language code to select the TYPO3 translation.
+                chatOptions: new ChatOptions(responseLanguage: $language, languageCode: $language),
+            ),
             new History([]),
             new RetrievalResult(),
             new AnswerState(),

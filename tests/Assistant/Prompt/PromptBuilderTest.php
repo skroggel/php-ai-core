@@ -13,6 +13,7 @@ use Madj2k\AiCore\Assistant\Context\Request\Request;
 use Madj2k\AiCore\Assistant\Context\Retrieval\RetrievalResult;
 use Madj2k\AiCore\Assistant\Context\Trace\ProcessingTrace;
 use Madj2k\AiCore\Assistant\Contract\DefaultContract;
+use Madj2k\AiCore\Assistant\Contract\QualityGateContract;
 use Madj2k\AiCore\Assistant\Enum\AssistantPipelineProcessorType;
 use Madj2k\AiCore\Assistant\Enum\HistoryMode;
 use Madj2k\AiCore\Assistant\DTO\ChatOptions;
@@ -152,6 +153,58 @@ final class PromptBuilderTest extends TestCase
         self::assertStringContainsString('#### BEGIN Accessibility Requirements ####', $answerMessages[0]['content']);
         self::assertStringNotContainsString('#### BEGIN Response Language ####', $queryMessages[0]['content']);
         self::assertStringNotContainsString('#### BEGIN Accessibility Requirements ####', $queryMessages[0]['content']);
+    }
+
+
+    public function testIncludesOutputContextForQualityGateContract(): void
+    {
+        $context = new Context(
+            new AssistantContext(outputRules: 'Global output rules'),
+            new Request('current question'),
+            new History([]),
+            new RetrievalResult(),
+            new AnswerState(),
+            new ProcessingTrace(),
+        );
+        $builder = new class implements ContextBuilderInterface {
+            public function getPromptRole(): PromptRole
+            {
+                return PromptRole::System;
+            }
+
+            public function getPromptType(): PromptType
+            {
+                return PromptType::Output;
+            }
+
+            public function supports(AssistantPipelineProcessorType $type): bool
+            {
+                return $type === AssistantPipelineProcessorType::QualityGate;
+            }
+
+            public function getGeneralInstructions(AssistantPipelineProcessorType $type): array
+            {
+                return [];
+            }
+
+            public function build(Context $context, PipelineStepConfigurationInterface $step): array
+            {
+                return [new PromptSection('Quality Gate Context', 'Glossary and presentation rules', 70)];
+            }
+        };
+        $promptBuilder = new PromptBuilder(
+            new ContextBuilderRegistry([$builder]),
+            new Formatter(),
+            new ContractRegistry([new DefaultContract(), new QualityGateContract()]),
+        );
+
+        $messages = $promptBuilder->buildMessages($context, new PipelineStep(
+            type: AssistantPipelineProcessorType::QualityGate,
+            includeOutput: true,
+            stepOutput: 'Validate the answer.',
+        ));
+
+        self::assertStringContainsString('Glossary and presentation rules', $messages[0]['content']);
     }
 
 

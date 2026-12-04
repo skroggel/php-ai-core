@@ -26,6 +26,7 @@ use Madj2k\AiCore\Assistant\Configuration\PipelineStepConfigurationInterface;
 use Madj2k\AiCore\Assistant\Contract\ContractRegistry;
 use Madj2k\AiCore\Assistant\Contract\DecisionContract;
 use Madj2k\AiCore\Assistant\Contract\DefaultContract;
+use Madj2k\AiCore\Assistant\Contract\QualityGateContract;
 use Madj2k\AiCore\Assistant\Enum\HistoryMode;
 use Madj2k\AiCore\Assistant\Enum\AssistantPipelineProcessorType;
 use Madj2k\AiCore\Assistant\Enum\PromptType;
@@ -165,8 +166,9 @@ final class PromptBuilder
             $step->getStepRetrievalRules(),
         ));
 
-        // only in default contract mode
-        if ($contract instanceof DefaultContract) {
+        // Quality gates also produce or replace the final answer and therefore
+        // need the same output-related context as answer-generating steps.
+        if ($contract instanceof DefaultContract || $contract instanceof QualityGateContract) {
             $parts = array_merge($parts, $this->buildSystemPromptTypeSections(
                 $context,
                 $step,

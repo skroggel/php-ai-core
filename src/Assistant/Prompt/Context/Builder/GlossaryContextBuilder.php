@@ -99,12 +99,11 @@ final class GlossaryContextBuilder extends AbstractContextBuilder
         }
 
         $language = $glossary->languageCode !== '' ? ' (' . $glossary->languageCode . ')' : '';
-        $reference = $glossary->identifier !== '' ? ' [' . $glossary->identifier . ']' : '';
-        $title = $glossary->title !== '' ? ': ' . $glossary->title : '';
+        $name = $glossary->identifier !== '' ? $glossary->identifier : $glossary->title;
         $content = implode("\n", $this->getGeneralInstructions($step->getType()))
             . "\n\nTarget language{$language}:\n"
             . $glossary->content;
 
-        return [new PromptSection('Terminology Glossary' . $reference . $title, $content, 70)];
+        return [new PromptSection('Terminology Glossary: ' . $name, $content, 70)];
     }
 }
